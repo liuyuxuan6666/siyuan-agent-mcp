@@ -5,10 +5,15 @@
   "type": "module",
   "description": "Minimal MCP wrapper around siyuan-skill CLI scripts",
   "scripts": {
-    "start": "node server.mjs"
+    "start": "bash scripts/start.sh",
+    "smoke:http": "node scripts/http-mcp-smoke-test.mjs",
+    "smoke:docker": "node scripts/http-mcp-docker-test.mjs",
+    "smoke:legacy": "node scripts/mcp-smoke-test.mjs",
+    "package:image": "bash scripts/package-image.sh"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.17.4",
+    "express": "^5.2.1",
     "zod": "^3.25.76"
   }
 }

@@ -1,0 +1,27 @@
+version: '3.9'
+
+services:
+  siyuan:
+    image: b3log/siyuan:latest
+    container_name: siyuan-local-test
+    ports:
+      - "6806:6806"
+    volumes:
+      - ./docker-data/siyuan:/siyuan/workspace
+    command:
+      - --workspace=/siyuan/workspace
+      - --accessAuthCode=openclaw-siyuan-test
+    restart: unless-stopped
+
+  siyuan-mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: siyuan-agent-mcp-local
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./config.json:/app/config.json:ro
+    depends_on:
+      - siyuan
+    restart: unless-stopped

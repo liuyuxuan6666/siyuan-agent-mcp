@@ -1,0 +1,13 @@
+version: '3.9'
+
+services:
+  siyuan-mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: siyuan-agent-mcp
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./config.json:/app/config.json:ro
+    restart: unless-stopped

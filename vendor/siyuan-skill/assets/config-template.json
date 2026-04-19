@@ -1,0 +1,49 @@
+{
+  "baseURL": "http://localhost:6806",
+  "token": "your-api-token-here",
+  "timeout": 10000,
+  "defaultNotebook": "your-notebook-id-here",
+  "permissionMode": "all",
+  "notebookList": [],
+  "deleteProtection": {
+    "safeMode": true,
+    "requireConfirmation": false
+  },
+  "qdrant": {
+    "url": "http://localhost:6333",
+    "apiKey": "",
+    "collectionName": "siyuan_notes"
+  },
+  "embedding": {
+    "baseUrl": "http://localhost:11434",
+    "model": "nomic-embed-text",
+    "dimension": 768,
+    "maxContentLength": 4000,
+    "maxChunkLength": 4000,
+    "minChunkLength": 200,
+    "maxDepth": 10,
+    "indexConcurrency": 2,
+    "skipIndexAttrs": ["custom-skip-index"]
+  },
+  "hybridSearch": {
+    "denseWeight": 0.7,
+    "sparseWeight": 0.3,
+    "limit": 20
+  },
+  "nlp": {
+    "language": "zh",
+    "extractEntities": true,
+    "extractKeywords": true
+  },
+  "tls": {
+    "allowSelfSignedCerts": false,
+    "allowedHosts": ["localhost"]
+  },
+  "rerank": {
+    "enable": false,
+    "rerankTopK": 50,
+    "rerankWeight": 0.5,
+    "batchSize": 10,
+    "preserveOriginalScore": true
+  }
+}

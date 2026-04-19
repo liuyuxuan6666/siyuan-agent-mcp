@@ -1,3 +1,8 @@
 node_modules/
 .env
 .DS_Store
+*.tar
+*.tar.gz
+dist/
+image-output/
+config.json

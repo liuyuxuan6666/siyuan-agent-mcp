@@ -1,12 +1,26 @@
-import { Server } from '@modelcontextprotocol/sdk/server/index.js';
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
-import { spawn } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process';
+import express from 'express';
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { createMcpExpressApp } from '@modelcontextprotocol/sdk/server/express.js';
+import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
 
-const SIYUAN_SKILL_DIR = process.env.SIYUAN_SKILL_DIR || '/home/user/code/siyuan-skill';
-const NODE_BIN = process.env.NODE_BIN || 'node';
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const projectConfigPath = path.join(__dirname, 'config.json');
+const projectConfig = fs.existsSync(projectConfigPath)
+  ? JSON.parse(fs.readFileSync(projectConfigPath, 'utf8'))
+  : {};
+
+const SIYUAN_SKILL_DIR = path.resolve(
+  __dirname,
+  process.env.SIYUAN_SKILL_DIR || projectConfig?.runtime?.siyuanSkillDir || './vendor/siyuan-skill'
+);
+const NODE_BIN = process.env.NODE_BIN || projectConfig?.runtime?.nodeBin || 'node';
+const PORT = Number(process.env.PORT || 3000);
 
 function runScript(scriptName, args = []) {
   return new Promise((resolve, reject) => {
@@ -33,131 +47,98 @@ function runScript(scriptName, args = []) {
   });
 }
 
-function jsonText(obj) {
-  return { content: [{ type: 'text', text: JSON.stringify(obj, null, 2) }] };
-}
-
-const server = new Server(
-  { name: 'siyuan-mcp', version: '0.1.0' },
-  { capabilities: { tools: {} } }
+const server = new McpServer(
+  { name: 'siyuan-agent-mcp', version: '0.1.0' },
+  { capabilities: { logging: {} } }
 );
 
-server.setRequestHandler(ListToolsRequestSchema, async () => ({
-  tools: [
-    {
-      name: 'list_notebooks',
-      description: 'List Siyuan notebooks after applying configured whitelist/blacklist filtering.',
-      inputSchema: { type: 'object', properties: {}, additionalProperties: false }
-    },
-    {
-      name: 'get_notebook',
-      description: 'Get a single allowed notebook by notebook id.',
-      inputSchema: {
-        type: 'object',
-        properties: { notebookId: { type: 'string' } },
-        required: ['notebookId'],
-        additionalProperties: false
-      }
-    },
-    {
-      name: 'create_doc',
-      description: 'Create a document in an allowed Siyuan notebook or parent doc.',
-      inputSchema: {
-        type: 'object',
-        properties: {
-          title: { type: 'string' },
-          parentId: { type: 'string' },
-          content: { type: 'string' }
-        },
-        required: ['title', 'parentId', 'content'],
-        additionalProperties: false
-      }
-    },
-    {
-      name: 'read_doc',
-      description: 'Read an allowed Siyuan document by id.',
-      inputSchema: {
-        type: 'object',
-        properties: { docId: { type: 'string' } },
-        required: ['docId'],
-        additionalProperties: false
-      }
-    },
-    {
-      name: 'update_doc',
-      description: 'Update an allowed Siyuan document by id.',
-      inputSchema: {
-        type: 'object',
-        properties: {
-          docId: { type: 'string' },
-          content: { type: 'string' }
-        },
-        required: ['docId', 'content'],
-        additionalProperties: false
-      }
-    },
-    {
-      name: 'search_notes',
-      description: 'Search allowed Siyuan notes using the existing skill script.',
-      inputSchema: {
-        type: 'object',
-        properties: {
-          query: { type: 'string' },
-          mode: { type: 'string', enum: ['legacy', 'keyword', 'semantic', 'hybrid'] }
-        },
-        required: ['query'],
-        additionalProperties: false
-      }
-    }
-  ]
-}));
+server.registerTool('list_notebooks', {
+  description: 'List Siyuan notebooks after applying configured whitelist/blacklist filtering.',
+  inputSchema: {}
+}, async () => {
+  const result = await runScript('notebooks.js');
+  return { content: [{ type: 'text', text: result.stdout }] };
+});
 
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-  const { name, arguments: rawArgs } = request.params;
+server.registerTool('get_notebook', {
+  description: 'Get a single allowed notebook by notebook id.',
+  inputSchema: { notebookId: z.string() }
+}, async ({ notebookId }) => {
+  const result = await runScript('notebooks.js', [notebookId]);
+  return { content: [{ type: 'text', text: result.stdout }] };
+});
 
+server.registerTool('create_doc', {
+  description: 'Create a document in an allowed Siyuan notebook or parent doc.',
+  inputSchema: {
+    title: z.string(),
+    parentId: z.string(),
+    content: z.string()
+  }
+}, async ({ title, parentId, content }) => {
+  const result = await runScript('create.js', [title, '--parent-id', parentId, '--content', content]);
+  return { content: [{ type: 'text', text: result.stdout }] };
+});
+
+server.registerTool('read_doc', {
+  description: 'Read an allowed Siyuan document by id.',
+  inputSchema: { docId: z.string() }
+}, async ({ docId }) => {
+  const result = await runScript('content.js', [docId]);
+  return { content: [{ type: 'text', text: result.stdout }] };
+});
+
+server.registerTool('update_doc', {
+  description: 'Update an allowed Siyuan document by id.',
+  inputSchema: {
+    docId: z.string(),
+    content: z.string()
+  }
+}, async ({ docId, content }) => {
+  const result = await runScript('update.js', [docId, '--content', content]);
+  return { content: [{ type: 'text', text: result.stdout }] };
+});
+
+server.registerTool('search_notes', {
+  description: 'Search allowed Siyuan notes using the existing skill script.',
+  inputSchema: {
+    query: z.string(),
+    mode: z.enum(['legacy', 'keyword', 'semantic', 'hybrid']).optional()
+  }
+}, async ({ query, mode }) => {
+  const scriptArgs = [query];
+  if (mode) scriptArgs.push('--mode', mode);
+  const result = await runScript('search.js', scriptArgs);
+  return { content: [{ type: 'text', text: result.stdout }] };
+});
+
+const app = createMcpExpressApp();
+app.use(express.json({ limit: '2mb' }));
+
+app.post('/mcp', async (req, res) => {
+  const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
   try {
-    switch (name) {
-      case 'list_notebooks': {
-        const result = await runScript('notebooks.js');
-        return jsonText(JSON.parse(result.stdout));
-      }
-      case 'get_notebook': {
-        const args = z.object({ notebookId: z.string().min(1) }).parse(rawArgs ?? {});
-        const result = await runScript('notebooks.js', [args.notebookId]);
-        return jsonText(JSON.parse(result.stdout));
-      }
-      case 'create_doc': {
-        const args = z.object({ title: z.string().min(1), parentId: z.string().min(1), content: z.string() }).parse(rawArgs ?? {});
-        const result = await runScript('create.js', [args.title, '--parent-id', args.parentId, '--content', args.content]);
-        return jsonText(JSON.parse(result.stdout));
-      }
-      case 'read_doc': {
-        const args = z.object({ docId: z.string().min(1) }).parse(rawArgs ?? {});
-        const result = await runScript('content.js', [args.docId]);
-        return jsonText(JSON.parse(result.stdout));
-      }
-      case 'update_doc': {
-        const args = z.object({ docId: z.string().min(1), content: z.string() }).parse(rawArgs ?? {});
-        const result = await runScript('update.js', [args.docId, '--content', args.content]);
-        return jsonText(JSON.parse(result.stdout));
-      }
-      case 'search_notes': {
-        const args = z.object({ query: z.string().min(1), mode: z.enum(['legacy', 'keyword', 'semantic', 'hybrid']).optional() }).parse(rawArgs ?? {});
-        const scriptArgs = [args.query];
-        if (args.mode) scriptArgs.push('--mode', args.mode);
-        const result = await runScript('search.js', scriptArgs);
-        return jsonText(JSON.parse(result.stdout));
-      }
-      default:
-        throw new Error(`Unknown tool: ${name}`);
-    }
+    await server.connect(transport);
+    await transport.handleRequest(req, res, req.body);
+    res.on('close', () => {
+      transport.close();
+      server.close();
+    });
   } catch (error) {
-    return {
-      content: [{ type: 'text', text: `Error: ${error.message}` }],
-      isError: true
-    };
+    if (!res.headersSent) {
+      res.status(500).json({
+        jsonrpc: '2.0',
+        error: { code: -32603, message: error.message || 'Internal server error' },
+        id: null
+      });
+    }
   }
 });
 
-const transport = new StdioServerTransport();
-await server.connect(transport);
+app.get('/health', (_req, res) => {
+  res.json({ ok: true, service: 'siyuan-agent-mcp' });
+});
+
+app.listen(PORT, () => {
+  console.error(`siyuan-agent-mcp listening on http://127.0.0.1:${PORT}/mcp`);
+});

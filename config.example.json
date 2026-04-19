@@ -1,0 +1,13 @@
+{
+  "siyuan": {
+    "baseURL": "http://127.0.0.1:6806",
+    "token": "replace-with-your-siyuan-token",
+    "defaultNotebook": "replace-with-your-default-notebook-id",
+    "permissionMode": "whitelist",
+    "notebookList": ["replace-with-your-allowed-notebook-id"]
+  },
+  "runtime": {
+    "siyuanSkillDir": "./vendor/siyuan-skill",
+    "nodeBin": "node"
+  }
+}
