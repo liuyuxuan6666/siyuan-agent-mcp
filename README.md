@@ -13,7 +13,11 @@
 - `create_doc`
 - `read_doc`
 - `update_doc`
+- `delete_doc`
+- `get_structure`
+- `list_docs`
 - `search_notes`
+- `move_doc`
 
 ## 与原项目的关系
 
@@ -160,7 +164,7 @@ docker run -d \
   --name siyuan-agent-mcp \
   -p 3000:3000 \
   -v /path/to/my-config.json:/app/config.json:ro \
-  --add-host siyuan.example.internal:192.168.204.5 \
+  --add-host siyuan.example.internal:192.168.1.10 \
   siyuan-agent-mcp:local
 ```
 

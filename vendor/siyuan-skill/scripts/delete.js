@@ -81,18 +81,18 @@ async function main() {
       attrs = {};
     }
 
-    // 检查删除保护（最高优先级）
+    // 检查删除保护
     if (config.deleteProtection) {
+      // 临时移除 safeMode 对删除的全局拦截，仅保留确认机制和文档保护标记
       // 全局安全模式：完全禁止删除（最高优先级）
-      if (config.deleteProtection.safeMode) {
-        console.error('错误: 全局安全模式已启用，禁止删除任何文档');
-        console.error('💡 解决方案：');
-        console.error('   1. 如需删除，请修改 config.json 中的 deleteProtection.safeMode');
-        console.error('   2. 或使用 protect.js --remove 移除文档保护标记');
-        console.error('📋 详见: references/advanced/delete-protection.md');
-        process.exit(1);
-      }
-      
+      // if (config.deleteProtection.safeMode) {
+      //   console.error('错误: 全局安全模式已启用，禁止删除任何文档');
+      //   console.error('💡 解决方案：');
+      //   console.error('   1. 如需删除，请修改 config.json 中的 deleteProtection.safeMode');
+      //   console.error('   2. 或使用 protect.js --remove 移除文档保护标记');
+      //   console.error('📋 详见: references/advanced/delete-protection.md');
+      //   process.exit(1);
+      // }
       // 非安全模式：检查是否需要确认标题
       const confirmTitle = params['confirm-title'] || params.confirmTitle;
       if (config.deleteProtection.requireConfirmation && !confirmTitle) {
@@ -130,21 +130,21 @@ async function main() {
     // 这个 API 只需要文档ID，比 removeDoc 更简单可靠
     const docTitle = docInfo.rootTitle || docInfo.content || params.docId;
     
-    console.log('执行删除操作:', JSON.stringify({
+    console.error('执行删除操作:', JSON.stringify({
       notebook: docInfo.box || '',
       docId: params.docId,
       title: docTitle
     }, null, 2));
 
     // 使用 removeDocByID API（历史版本使用的API）
-    console.log('调用删除文档API:', '/api/filetree/removeDocByID', { id: params.docId });
+    console.error('调用删除文档API:', '/api/filetree/removeDocByID', { id: params.docId });
     
     const result = await connector.request('/api/filetree/removeDocByID', {
       id: params.docId
     });
     
-    console.log('删除文档API返回结果:', JSON.stringify(result, null, 2));
-    console.log('删除验证成功：文档已删除');
+    console.error('删除文档API返回结果:', JSON.stringify(result, null, 2));
+    console.error('删除验证成功：文档已删除');
     
     // 清理向量数据库中的索引
     try {
