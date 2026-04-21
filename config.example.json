@@ -6,6 +6,11 @@
     "permissionMode": "whitelist",
     "notebookList": ["replace-with-your-allowed-notebook-id"]
   },
+  "server": {
+    "host": "0.0.0.0",
+    "port": 3000,
+    "allowedHosts": ["127.0.0.1", "localhost", "siyuan.example.internal"]
+  },
   "runtime": {
     "siyuanSkillDir": "./vendor/siyuan-skill",
     "nodeBin": "node"
